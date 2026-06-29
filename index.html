@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bag Average — Club Distance Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&family=Inter:wght@400;500;600&display=swap');
+
+  :root {
+    --bg:       #0f1a13;
+    --surface:  #162019;
+    --card:     #1d2b20;
+    --border:   #2a3d2e;
+    --green:    #4a7c59;
+    --lime:     #b8e04a;
+    --text:     #e8ede9;
+    --muted:    #7a9480;
+    --danger:   #e05a4b;
+    --radius:   10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 26px;
+    color: var(--lime);
+    letter-spacing: -0.5px;
+  }
+  header span {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── NAV TABS ── */
+  nav {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+  }
+  nav button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  nav button.active {
+    color: var(--lime);
+    border-bottom-color: var(--lime);
+  }
+  nav button:hover:not(.active) { color: var(--text); }
+
+  /* ── VIEWS ── */
+  .view { display: none; padding: 24px; }
+  .view.active { display: block; }
+
+  /* ── AVERAGES GRID ── */
+  .club-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .club-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 12px;
+    text-align: center;
+  }
+  .club-card .club-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .club-card .avg-dist {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--lime);
+    line-height: 1;
+  }
+  .club-card .avg-dist.empty {
+    font-size: 22px;
+    color: var(--border);
+  }
+  .club-card .unit {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .club-card .shot-count {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── SESSIONS LIST ── */
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .session-list { display: flex; flex-direction: column; gap: 10px; }
+  .session-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .session-item:hover { border-color: var(--green); }
+  .session-date {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .session-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .session-arrow { color: var(--muted); font-size: 18px; }
+
+  /* ── NEW SESSION FORM ── */
+  .form-section { margin-bottom: 28px; }
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  input[type="date"], input[type="number"], input[type="text"] {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  input:focus { border-color: var(--green); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); }
+
+  /* club shots entry */
+  .club-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .club-block-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .club-block-header:hover { background: rgba(255,255,255,0.02); }
+  .club-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+  .club-shots-count {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .club-body {
+    padding: 0 14px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .shots-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    margin-bottom: 10px;
+  }
+  .shot-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+  }
+  .shot-chip button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0;
+    display: flex;
+    align-items: center;
+  }
+  .shot-chip button:hover { color: var(--danger); }
+  .add-shot-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .add-shot-row input {
+    width: 100px;
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+  .btn-add-shot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 7px 14px;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .btn-add-shot:hover { border-color: var(--lime); color: var(--lime); }
+
+  /* ── BUTTONS ── */
+  .btn-primary {
+    background: var(--lime);
+    border: none;
+    border-radius: 8px;
+    color: #0f1a13;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 24px;
+    transition: opacity 0.15s;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-danger {
+    background: none;
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    padding: 5px 12px;
+    transition: background 0.15s;
+  }
+  .btn-danger:hover { background: rgba(224,90,75,0.12); }
+
+  /* ── SESSION DETAIL ── */
+  #detail-view .detail-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .btn-back {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    padding: 6px 12px;
+    transition: border-color 0.15s;
+  }
+  .btn-back:hover { border-color: var(--text); color: var(--text); }
+
+  .detail-date {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .detail-club-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .detail-club-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-club-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    vertical-align: top;
+  }
+  .detail-club-table tr:last-child td { border-bottom: none; }
+  .detail-avg {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--lime);
+  }
+  .detail-shots {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--lime);
+    color: #0f1a13;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Bag Average</h1>
+  <span>Club Distance Tracker</span>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('home')">Overview</button>
+  <button onclick="showTab('log')">Sessions</button>
+  <button onclick="showTab('new')">+ New Session</button>
+</nav>
+
+<!-- HOME: averages -->
+<div id="home-view" class="view active">
+  <p class="section-title" style="margin-bottom:16px">Career averages — all sessions</p>
+  <div class="club-grid" id="avg-grid"></div>
+</div>
+
+<!-- LOG: session list -->
+<div id="log-view" class="view">
+  <p class="section-title">Range sessions</p>
+  <div class="session-list" id="session-list"></div>
+</div>
+
+<!-- NEW SESSION -->
+<div id="new-view" class="view">
+  <div class="form-section">
+    <div class="form-row">
+      <label for="session-date">Date</label>
+      <input type="date" id="session-date">
+    </div>
+    <div id="club-entries"></div>
+    <button class="btn-primary" onclick="saveSession()">Save Session</button>
+  </div>
+</div>
+
+<!-- DETAIL VIEW -->
+<div id="detail-view" class="view">
+  <div class="detail-header">
+    <button class="btn-back" onclick="closeDetail()">← Back</button>
+    <span class="detail-date" id="detail-date"></span>
+    <button class="btn-danger" onclick="deleteSession()" style="margin-left:auto">Delete</button>
+  </div>
+  <table class="detail-club-table">
+    <thead>
+      <tr>
+        <th>Club</th>
+        <th>Avg (yds)</th>
+        <th>Shots</th>
+      </tr>
+    </thead>
+    <tbody id="detail-tbody"></tbody>
+  </table>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CLUBS = [
+  { id: 'driver',  label: 'Driver' },
+  { id: '3wood',   label: '3 Wood' },
+  { id: '5hybrid', label: '5 Hybrid' },
+  { id: '6iron',   label: '6 Iron' },
+  { id: '7iron',   label: '7 Iron' },
+  { id: '8iron',   label: '8 Iron' },
+  { id: '9iron',   label: '9 Iron' },
+  { id: 'pw',      label: 'PW' },
+  { id: 'sw',      label: 'SW' },
+];
+
+// ── Storage ──
+function getSessions() {
+  try { return JSON.parse(localStorage.getItem('bag_sessions') || '[]'); }
+  catch { return []; }
+}
+function saveSessions(arr) {
+  localStorage.setItem('bag_sessions', JSON.stringify(arr));
+}
+
+// ── Tabs ──
+function showTab(tab) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(tab + '-view').classList.add('active');
+  const idx = ['home','log','new'].indexOf(tab);
+  if (idx >= 0) document.querySelectorAll('nav button')[idx].classList.add('active');
+
+  if (tab === 'home') renderAverages();
+  if (tab === 'log') renderSessionList();
+  if (tab === 'new') initNewSession();
+}
+
+// ── Averages ──
+function calcAverages() {
+  const sessions = getSessions();
+  const totals = {};
+  CLUBS.forEach(c => totals[c.id] = { sum: 0, count: 0 });
+  sessions.forEach(s => {
+    CLUBS.forEach(c => {
+      const shots = s.clubs[c.id] || [];
+      shots.forEach(d => {
+        totals[c.id].sum += d;
+        totals[c.id].count++;
+      });
+    });
+  });
+  return totals;
+}
+
+function renderAverages() {
+  const avgs = calcAverages();
+  const grid = document.getElementById('avg-grid');
+  grid.innerHTML = CLUBS.map(c => {
+    const { sum, count } = avgs[c.id];
+    const avg = count > 0 ? Math.round(sum / count) : null;
+    return `<div class="club-card">
+      <div class="club-name">${c.label}</div>
+      ${avg !== null
+        ? `<div class="avg-dist">${avg}</div><div class="unit">yards</div><div class="shot-count">${count} shot${count !== 1 ? 's' : ''}</div>`
+        : `<div class="avg-dist empty">—</div><div class="unit">no data</div>`
+      }
+    </div>`;
+  }).join('');
+}
+
+// ── Session List ──
+function renderSessionList() {
+  const sessions = getSessions().slice().sort((a,b) => b.date.localeCompare(a.date));
+  const el = document.getElementById('session-list');
+  if (!sessions.length) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">🏌️</div><p>No sessions yet.<br>Add your first range session to get started.</p></div>`;
+    return;
+  }
+  el.innerHTML = sessions.map((s,i) => {
+    const totalShots = CLUBS.reduce((acc, c) => acc + (s.clubs[c.id]?.length || 0), 0);
+    const clubsHit = CLUBS.filter(c => (s.clubs[c.id]?.length || 0) > 0).length;
+    return `<div class="session-item" onclick="openDetail('${s.id}')">
+      <div>
+        <div class="session-date">${formatDate(s.date)}</div>
+        <div class="session-meta">${totalShots} shots · ${clubsHit} club${clubsHit !== 1 ? 's' : ''}</div>
+      </div>
+      <span class="session-arrow">›</span>
+    </div>`;
+  }).join('');
+}
+
+// ── New Session ──
+let newSessionData = {};
+
+function initNewSession() {
+  // Set default date to today
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('session-date').value = today;
+  newSessionData = {};
+  CLUBS.forEach(c => newSessionData[c.id] = []);
+
+  const container = document.getElementById('club-entries');
+  container.innerHTML = CLUBS.map(c => `
+    <div class="club-block">
+      <div class="club-block-header" onclick="toggleClub('${c.id}')">
+        <span class="club-label">${c.label}</span>
+        <span class="club-shots-count" id="count-${c.id}">0 shots</span>
+      </div>
+      <div class="club-body" id="body-${c.id}" style="display:none">
+        <div class="shots-row" id="chips-${c.id}"></div>
+        <div class="add-shot-row">
+          <input type="number" id="input-${c.id}" placeholder="yds" min="1" max="400"
+            onkeydown="if(event.key==='Enter') addShot('${c.id}')">
+          <button class="btn-add-shot" onclick="addShot('${c.id}')">Add Shot</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleClub(id) {
+  const body = document.getElementById('body-' + id);
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) document.getElementById('input-' + id).focus();
+}
+
+function addShot(clubId) {
+  const input = document.getElementById('input-' + clubId);
+  const val = parseInt(input.value, 10);
+  if (!val || val < 1 || val > 400) { input.focus(); return; }
+  newSessionData[clubId].push(val);
+  input.value = '';
+  input.focus();
+  renderChips(clubId);
+}
+
+function removeShot(clubId, idx) {
+  newSessionData[clubId].splice(idx, 1);
+  renderChips(clubId);
+}
+
+function renderChips(clubId) {
+  const shots = newSessionData[clubId];
+  const countEl = document.getElementById('count-' + clubId);
+  countEl.textContent = shots.length + ' shot' + (shots.length !== 1 ? 's' : '');
+  const chipsEl = document.getElementById('chips-' + clubId);
+  chipsEl.innerHTML = shots.map((d, i) =>
+    `<div class="shot-chip">${d} yds <button onclick="removeShot('${clubId}',${i})">×</button></div>`
+  ).join('');
+}
+
+function saveSession() {
+  const date = document.getElementById('session-date').value;
+  if (!date) { showToast('Please pick a date'); return; }
+  const totalShots = CLUBS.reduce((acc, c) => acc + newSessionData[c.id].length, 0);
+  if (totalShots === 0) { showToast('Add at least one shot'); return; }
+
+  const sessions = getSessions();
+  sessions.push({
+    id: 'sess_' + Date.now(),
+    date,
+    clubs: { ...newSessionData }
+  });
+  saveSessions(sessions);
+  showToast('Session saved ✓');
+  setTimeout(() => showTab('log'), 600);
+}
+
+// ── Detail ──
+let currentDetailId = null;
+
+function openDetail(id) {
+  const sessions = getSessions();
+  const s = sessions.find(x => x.id === id);
+  if (!s) return;
+  currentDetailId = id;
+
+  document.getElementById('detail-date').textContent = formatDate(s.date);
+
+  const tbody = document.getElementById('detail-tbody');
+  tbody.innerHTML = CLUBS.map(c => {
+    const shots = s.clubs[c.id] || [];
+    if (!shots.length) return '';
+    const avg = Math.round(shots.reduce((a,b) => a+b, 0) / shots.length);
+    return `<tr>
+      <td>${c.label}</td>
+      <td><span class="detail-avg">${avg}</span></td>
+      <td><span class="detail-shots">${shots.join(' · ')} yds</span></td>
+    </tr>`;
+  }).filter(Boolean).join('') || `<tr><td colspan="3" style="color:var(--muted);padding:20px 12px">No shots recorded.</td></tr>`;
+
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('detail-view').classList.add('active');
+}
+
+function closeDetail() {
+  showTab('log');
+}
+
+function deleteSession() {
+  if (!confirm('Delete this session?')) return;
+  const sessions = getSessions().filter(s => s.id !== currentDetailId);
+  saveSessions(sessions);
+  showToast('Session deleted');
+  setTimeout(() => showTab('log'), 400);
+}
+
+// ── Helpers ──
+function formatDate(iso) {
+  const [y, m, d] = iso.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Init ──
+renderAverages();
+</script>
+</body>
+</html>
